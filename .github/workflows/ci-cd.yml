@@ -268,6 +268,9 @@ jobs:
             s=$(curl -fsS "$APP_URL/health" 2>/dev/null | jq -r '.status + "/" + (.version // "?")' 2>/dev/null || true)
             echo "health: ${s:-down}"; [ "$s" = "ok/${{ github.sha }}" ] && exit 0; sleep 10
           done
+          echo "::group::Revisions"; az containerapp revision list -g "$RG" -n "$APP" --query "[].{name:name,active:properties.active,health:properties.healthState,running:properties.runningState,replicas:properties.replicas,created:properties.createdTime}" -o table || true; echo "::endgroup::"
+          echo "::group::Environment"; az containerapp env show --ids "$(az containerapp show -g "$RG" -n "$APP" --query properties.managedEnvironmentId -o tsv)" --query "{state:properties.provisioningState,workloadProfiles:properties.workloadProfiles}" -o json || true; echo "::endgroup::"
+          echo "::group::System log"; az containerapp logs show -g "$RG" -n "$APP" --tail 60 --type system || true; echo "::endgroup::"
           az containerapp logs show -g "$RG" -n "$APP" --tail 80 --type console || true
           exit 1
       - name: Smoke tests against Azure
