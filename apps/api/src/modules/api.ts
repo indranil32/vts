@@ -157,12 +157,24 @@ export default async function api(app: FastifyInstance) {
     const { id } = req.params as { id: string };
     const b = zoneIn.partial().parse(req.body);
     const r = await one(pool, `UPDATE zones SET name=coalesce($2,name), polygon=coalesce($3,polygon), max_speed=CASE WHEN $4::boolean THEN $5 ELSE max_speed END,
-        min_depth=CASE WHEN $6::boolean THEN $7 ELSE min_depth END, active=coalesce($8,active) WHERE id=$1 RETURNING *`,
-      [id, b.name ?? null, b.polygon ? JSON.stringify(b.polygon) : null, b.maxSpeed !== undefined, b.maxSpeed ?? null, b.minDepth !== undefined, b.minDepth ?? null, b.active ?? null]);
+        min_depth=CASE WHEN $6::boolean THEN $7 ELSE min_depth END, active=coalesce($8,active), type=coalesce($9,type),
+        pcs_berth_code=CASE WHEN $10::boolean THEN $11 ELSE pcs_berth_code END WHERE id=$1 RETURNING *`,
+      [id, b.name ?? null, b.polygon ? JSON.stringify(b.polygon) : null, b.maxSpeed !== undefined, b.maxSpeed ?? null, b.minDepth !== undefined, b.minDepth ?? null, b.active ?? null,
+        b.type ?? null, b.pcsBerthCode !== undefined, b.pcsBerthCode ?? null]);
     if (!r) throw new HttpError(404, 'Zone not found');
     invalidateZones();
     await log('NOTE', `Zone updated: ${r.name}`, null, user(req).name, user(req).sub);
     return r;
+  });
+
+  app.delete('/zones/:id', async (req) => {
+    need(req, 'VTS_SUPERVISOR');
+    const { id } = req.params as { id: string };
+    const r = await one(pool, 'DELETE FROM zones WHERE id=$1 RETURNING name, type', [id]);
+    if (!r) throw new HttpError(404, 'Zone not found');
+    invalidateZones();
+    await log('NOTE', `Zone deleted: ${r.name} (${r.type})`, null, user(req).name, user(req).sub);
+    return { ok: true };
   });
 
   // ---------------- replay ----------------

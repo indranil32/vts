@@ -12,6 +12,7 @@ import Login from './pages/Login';
 const Console = lazy(() => import('./pages/Console'));
 const Replay = lazy(() => import('./pages/Replay'));
 const Settings = lazy(() => import('./pages/Settings'));
+const Zones = lazy(() => import('./pages/Zones'));
 
 const qc = new QueryClient({ defaultOptions: { queries: { staleTime: 2_000, refetchOnWindowFocus: false, retry: 1 } } });
 const Spinner = () => <div className="flex h-full items-center justify-center text-slate-500"><Loader2 className="h-6 w-6 animate-spin" /></div>;
@@ -35,6 +36,7 @@ createRoot(document.getElementById('root')!).render(
                 <Route element={<Layout />}>
                   <Route index element={<Console />} />
                   <Route path="replay" element={<Replay />} />
+                  <Route path="zones" element={<Zones />} />
                   <Route path="settings" element={<Settings />} />
                 </Route>
               </Route>

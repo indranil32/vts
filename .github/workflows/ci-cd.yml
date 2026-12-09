@@ -60,9 +60,9 @@ jobs:
         with: { node-version: 22, cache: npm }
       - name: Dependency vulnerabilities (npm audit, runtime deps)
         run: npm audit --omit=dev --audit-level=high
+      # gitleaks CLI in its pinned container (the gitleaks GitHub action still targets the deprecated Node 20 runtime)
       - name: Secret scan (gitleaks)
-        uses: gitleaks/gitleaks-action@v2
-        env: { GITHUB_TOKEN: "${{ secrets.GITHUB_TOKEN }}" }
+        run: docker run --rm --user "$(id -u):$(id -g)" -v "$PWD:/repo" ghcr.io/gitleaks/gitleaks:v8.24.0 git /repo --redact --exit-code 1 --no-banner
       - name: Filesystem and IaC scan (Trivy)
         uses: aquasecurity/trivy-action@v0.36.0
         with:

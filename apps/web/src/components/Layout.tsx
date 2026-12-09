@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { NavLink, Outlet } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import clsx from 'clsx';
-import { Radar, History, Settings, LogOut, Radio, Link2, Siren } from 'lucide-react';
+import { Radar, History, Settings, LogOut, Radio, Link2, Siren, Hexagon } from 'lucide-react';
 import { api } from '../lib/api';
 import { useAuth } from '../lib/auth';
 
@@ -31,7 +31,7 @@ export function Layout() {
           <Radar size={18} className="text-cyan-400" />
           <div className="leading-tight"><div className="text-[13px] font-semibold text-slate-100">{me?.centre.name ?? 'VTS Centre'}</div><div className="text-[10px] text-slate-500">{me?.centre.vhf}</div></div>
         </div>
-        <nav className="flex gap-1">{nav('/', Radar, 'Traffic')}{nav('/replay', History, 'Replay')}{nav('/settings', Settings, 'Settings')}</nav>
+        <nav className="flex gap-1">{nav('/', Radar, 'Traffic')}{nav('/replay', History, 'Replay')}{nav('/zones', Hexagon, 'Zones')}{nav('/settings', Settings, 'Settings')}</nav>
         <div className="ml-2 flex items-center gap-3 text-[11px] text-slate-400">
           <span>In area <b className="num text-slate-100">{s.in_area ?? '–'}</b></span>
           <span>Under way <b className="num text-cyan-300">{s.under_way ?? '–'}</b></span>

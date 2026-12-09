@@ -144,3 +144,26 @@ test('API: roles, alert handling, clearances and signed PCS webhooks', async () 
   assert.ok(received.some((r) => r.url.startsWith('/api/vessel-calls')), 'webhook triggers a resync');
   await app.close();
 });
+
+test('zone editor API: supervisors create, reshape and delete zones; operators cannot', async () => {
+  const app = await m.server.buildApp({ logger: false });
+  const login = async (email: string) => (await app.inject({ method: 'POST', url: '/api/auth/login', payload: { email, password: 'Test-pass-1' } })).json().token;
+  const sup = await login('harbour@vts.demo');
+  const op = await login('operator@vts.demo');
+  const zone = { name: 'Test Speed Area', type: 'PRECAUTIONARY', polygon: [[0.05, 0.15], [0.05, 0.17], [0.07, 0.17], [0.07, 0.15]], maxSpeed: 5 };
+  assert.equal((await app.inject({ method: 'POST', url: '/api/zones', headers: { authorization: `Bearer ${op}` }, payload: zone })).statusCode, 403);
+  const c = await app.inject({ method: 'POST', url: '/api/zones', headers: { authorization: `Bearer ${sup}` }, payload: zone });
+  assert.equal(c.statusCode, 200, c.body);
+  const id = c.json().id;
+  const p = await app.inject({ method: 'PATCH', url: `/api/zones/${id}`, headers: { authorization: `Bearer ${sup}` }, payload: { polygon: [[0.05, 0.15], [0.05, 0.18], [0.07, 0.18], [0.075, 0.165], [0.07, 0.15]], type: 'RESTRICTED' } });
+  assert.equal(p.json().type, 'RESTRICTED');
+  assert.equal(p.json().polygon.length, 5);
+  // the engine picks the new shape up: a vessel inside raises a restricted-area alarm
+  m.engine.invalidateZones();
+  await report('999333001', 'INSIDE', 0.06, 0.17, 4, 90);
+  await m.engine.tick();
+  assert.ok((await open('RESTRICTED_AREA')).some((a: any) => a.mmsi === '999333001'));
+  assert.equal((await app.inject({ method: 'DELETE', url: `/api/zones/${id}`, headers: { authorization: `Bearer ${sup}` } })).statusCode, 200);
+  assert.equal((await app.inject({ method: 'DELETE', url: `/api/zones/${id}`, headers: { authorization: `Bearer ${sup}` } })).statusCode, 404);
+  await app.close();
+});
